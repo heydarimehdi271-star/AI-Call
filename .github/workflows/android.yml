@@ -1,0 +1,171 @@
+
+name: Build AI Call APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Create Android project
+        run: |
+          mkdir -p app/src/main/java/com/aicall/app
+
+          cat > settings.gradle <<'EOF'
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "AICall"
+          include ':app'
+          EOF
+
+          cat > build.gradle <<'EOF'
+          plugins {
+              id 'com.android.application' version '8.7.3' apply false
+          }
+          EOF
+
+          cat > app/build.gradle <<'EOF'
+          plugins {
+              id 'com.android.application'
+          }
+          android {
+              namespace 'com.aicall.app'
+              compileSdk 35
+              defaultConfig {
+                  applicationId 'com.aicall.app'
+                  minSdk 23
+                  targetSdk 35
+                  versionCode 1
+                  versionName '1.0'
+              }
+          }
+          EOF
+
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+              <uses-permission android:name="android.permission.INTERNET"/>
+              <application android:theme="@android:style/Theme.Material.NoActionBar"
+                  android:label="AI Call" android:usesCleartextTraffic="false">
+                  <activity android:name=".MainActivity"
+                      android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN"/>
+                          <category android:name="android.intent.category.LAUNCHER"/>
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+
+          cat > app/src/main/java/com/aicall/app/MainActivity.java <<'EOF'
+          package com.aicall.app;
+
+          import android.app.*;
+          import android.os.*;
+          import android.view.*;
+          import android.widget.*;
+          import android.graphics.Color;
+
+          public class MainActivity extends Activity {
+              TextView status;
+              int blue = Color.rgb(80,115,230);
+
+              public void onCreate(Bundle b) {
+                  super.onCreate(b);
+                  getWindow().setStatusBarColor(Color.rgb(9,13,24));
+                  getWindow().setNavigationBarColor(Color.rgb(9,13,24));
+
+                  LinearLayout box = new LinearLayout(this);
+                  box.setOrientation(1);
+                  box.setGravity(Gravity.CENTER);
+                  box.setPadding(28,30,28,30);
+                  box.setBackgroundColor(Color.rgb(9,13,24));
+
+                  TextView title = new TextView(this);
+                  title.setText("✦\n\nAI CALL");
+                  title.setTextSize(32);
+                  title.setTextColor(Color.WHITE);
+                  title.setGravity(Gravity.CENTER);
+                  box.addView(title);
+
+                  TextView name = new TextView(this);
+                  name.setText("\nتماس‌گیرنده مجازی\n");
+                  name.setTextSize(25);
+                  name.setTextColor(Color.WHITE);
+                  name.setGravity(Gravity.CENTER);
+                  box.addView(name);
+
+                  status = new TextView(this);
+                  status.setText("آماده برقراری تماس");
+                  status.setTextSize(17);
+                  status.setTextColor(Color.LTGRAY);
+                  status.setGravity(Gravity.CENTER);
+                  box.addView(status);
+
+                  Button call = new Button(this);
+                  call.setText("شروع تماس آزمایشی");
+                  box.addView(call);
+                  call.setOnClickListener(v ->
+                      status.setText("تماس آزمایشی برقرار شد"));
+
+                  Button mic = new Button(this);
+                  mic.setText("🎙 فعال‌سازی میکروفون");
+                  box.addView(mic);
+                  mic.setOnClickListener(v -> {
+                      if (Build.VERSION.SDK_INT >= 23 &&
+                          checkSelfPermission("android.permission.RECORD_AUDIO")
+                          != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                          requestPermissions(
+                              new String[]{"android.permission.RECORD_AUDIO"}, 10);
+                      } else {
+                          status.setText("دسترسی میکروفون فعال است");
+                      }
+                  });
+
+                  Button end = new Button(this);
+                  end.setText("پایان تماس");
+                  box.addView(end);
+                  end.setOnClickListener(v ->
+                      status.setText("تماس پایان یافت"));
+
+                  setContentView(box);
+              }
+          }
+          EOF
+
+      - name: Build APK
+        run: gradle assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: AI-Call-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
+          
