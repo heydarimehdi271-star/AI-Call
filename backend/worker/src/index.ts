@@ -57,7 +57,7 @@ async function verifyAccessToken(token: string, env: Env): Promise<JwtClaims | n
     const valid = await crypto.subtle.verify(
       "HMAC",
       key,
-      decodeBase64Url(parts[2]),
+      new Uint8Array(decodeBase64Url(parts[2])).buffer as ArrayBuffer,
       encoder.encode(parts[0] + "." + parts[1]),
     );
     if (!valid) return null;
