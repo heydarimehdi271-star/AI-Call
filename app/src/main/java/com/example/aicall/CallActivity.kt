@@ -168,6 +168,10 @@ private fun VoiceCallScreen(
         Text(recognizedText, style = MaterialTheme.typography.bodyLarge)
         Spacer(Modifier.height(16.dp))
         Text(status, style = MaterialTheme.typography.bodySmall)
+        Text(
+            "توجه: تشخیص گفتار فارسی فعلاً ممکن است به سرویس گفتار گوشی و اینترنت وابسته باشد.",
+            style = MaterialTheme.typography.bodySmall
+        )
         Spacer(Modifier.height(20.dp))
         Button(
             onClick = {
@@ -198,7 +202,10 @@ private fun VoiceCallScreen(
             )
             Text("${aiState.progress}٪")
         }
-        if (!aiState.ready && !aiState.downloading) {
+        if (aiState.loading) {
+            Text("لطفاً صبر کن؛ مدل در حال آماده‌سازی است.")
+        }
+        if (!aiState.ready && !aiState.downloading && !aiState.loading) {
             Button(
                 onClick = { aiController.downloadAndLoad() },
                 modifier = Modifier.fillMaxWidth()
