@@ -2,7 +2,6 @@ name = "ai-call-backend"
 main = "src/index.ts"
 compatibility_date = "2026-12-13"
 
-# Copy this file to wrangler.toml only after selecting the deployment account.
-# Configure OPENAI_API_KEY and AUTH_JWT_SECRET with the hosting provider's secret manager.
-# Configure AUTH_ISSUER and OPENAI_MODEL as server-side environment variables.
-# A rate-limit binding named RATE_LIMITER is mandatory; the Worker returns 503 without it.
+# Free-only safety scaffold. No AI provider credentials or paid API bindings.
+# This Worker intentionally returns 503 for chat until a no-billing provider
+# or a genuinely on-device model is reviewed and explicitly enabled.
