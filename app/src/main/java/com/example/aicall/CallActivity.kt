@@ -28,6 +28,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -152,6 +153,14 @@ private fun VoiceCallScreen(
     var recognizedText by remember { mutableStateOf("هنوز چیزی گفته نشده است.") }
     var draft by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("برای شروع، دکمه میکروفون را بزن.") }
+    var wasBusy by remember { mutableStateOf(false) }
+
+    LaunchedEffect(aiState.busy) {
+        if (wasBusy && !aiState.busy && aiState.reply.isNotBlank()) {
+            onSpeak(aiState.reply)
+        }
+        wasBusy = aiState.busy
+    }
 
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(28.dp),
@@ -176,7 +185,21 @@ private fun VoiceCallScreen(
         Button(
             onClick = {
                 onListen(
-                    { text -> recognizedText = text; draft = text },
+                    { text ->
+                        recognizedText = text
+                        if (aiState.ready && !aiState.busy) {
+                            draft = ""
+                            aiController.sendMessage(text)
+                            status = "پیام دریافت شد؛ در حال آماده‌کردن پاسخ..."
+                        } else {
+                            draft = text
+                            status = if (!aiState.ready) {
+                                "متن آماده است؛ پس از آماده‌شدن مدل، ارسالش کن."
+                            } else {
+                                "مدل مشغول پاسخ‌گویی است؛ متن در کادر نگه داشته شد."
+                            }
+                        }
+                    },
                     { message -> status = message }
                 )
             },
