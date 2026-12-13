@@ -1,6 +1,4 @@
 export interface Env {
-  OPENAI_API_KEY: string;
-  OPENAI_MODEL: string;
   AUTH_JWT_SECRET: string;
   AUTH_ISSUER: string;
   RATE_LIMITER?: {
@@ -41,10 +39,7 @@ function decodeBase64Url(value: string): Uint8Array {
   return Uint8Array.from(binary, (char) => char.charCodeAt(0));
 }
 
-async function verifyAccessToken(
-  token: string,
-  env: Env,
-): Promise<JwtClaims | null> {
+async function verifyAccessToken(token: string, env: Env): Promise<JwtClaims | null> {
   const parts = token.split(".");
   if (parts.length !== 3 || !env.AUTH_JWT_SECRET || !env.AUTH_ISSUER) return null;
 
@@ -67,9 +62,7 @@ async function verifyAccessToken(
     );
     if (!valid) return null;
 
-    const claims = JSON.parse(
-      new TextDecoder().decode(decodeBase64Url(parts[1])),
-    ) as JwtClaims;
+    const claims = JSON.parse(new TextDecoder().decode(decodeBase64Url(parts[1]))) as JwtClaims;
     const now = Math.floor(Date.now() / 1000);
     const audienceOk = Array.isArray(claims.aud)
       ? claims.aud.includes("ai-call")
@@ -92,21 +85,8 @@ async function verifyAccessToken(
   }
 }
 
-function extractOutputText(payload: any): string {
-  if (!Array.isArray(payload?.output)) return "";
-  return payload.output
-    .filter((item: any) => item?.type === "message" && Array.isArray(item.content))
-    .flatMap((item: any) => item.content)
-    .filter((part: any) => part?.type === "output_text" && typeof part.text === "string")
-    .map((part: any) => part.text)
-    .join("\n")
-    .trim();
-}
-
 function validateMessages(value: unknown): ChatMessage[] | null {
-  if (!Array.isArray(value) || value.length < 1 || value.length > MAX_MESSAGES) {
-    return null;
-  }
+  if (!Array.isArray(value) || value.length < 1 || value.length > MAX_MESSAGES) return null;
 
   const messages: ChatMessage[] = [];
   for (const item of value) {
@@ -121,8 +101,7 @@ function validateMessages(value: unknown): ChatMessage[] | null {
     messages.push({ role: item.role, content: item.content.trim() });
   }
 
-  if (messages[messages.length - 1].role !== "user") return null;
-  return messages;
+  return messages[messages.length - 1]?.role === "user" ? messages : null;
 }
 
 export default {
@@ -130,18 +109,18 @@ export default {
     const url = new URL(request.url);
 
     if (request.method === "GET" && url.pathname === "/health") {
-      return json({ ok: true, service: "ai-call-backend" });
+      return json({ ok: true, service: "ai-call-backend", mode: "free-only-disabled" });
     }
 
     if (request.method !== "POST" || url.pathname !== "/v1/chat") {
       return json({ error: "Not found" }, 404);
     }
 
-    if (!env.OPENAI_API_KEY || !env.OPENAI_MODEL || !env.AUTH_JWT_SECRET || !env.AUTH_ISSUER) {
+    // Cost safety: this build deliberately has no paid AI provider integration.
+    // Keep chat disabled until a genuinely no-billing provider is reviewed and added.
+    if (!env.AUTH_JWT_SECRET || !env.AUTH_ISSUER) {
       return json({ error: "Service is not configured" }, 503);
     }
-
-    // Fail closed: production deployment must configure an edge rate-limit binding.
     if (!env.RATE_LIMITER) {
       return json({ error: "Rate limiting is not configured" }, 503);
     }
@@ -175,49 +154,10 @@ export default {
       return json({ error: "Invalid JSON" }, 400);
     }
 
-    const messages = validateMessages(body?.messages);
-    if (!messages) return json({ error: "Invalid messages" }, 400);
+    if (!validateMessages(body?.messages)) return json({ error: "Invalid messages" }, 400);
 
-    const instructions = [
-      "You are the conversational voice assistant inside a simulated phone-call app.",
-      "Speak Persian naturally when the user speaks Persian.",
-      "Keep replies concise and suitable to be spoken aloud.",
-      "Use a playful, kind tone with occasional light humor, while staying calm and respectful.",
-      "Never claim to be a real person or to be a real phone call.",
-    ].join(" ");
-
-    try {
-      const upstream = await fetch("https://api.openai.com/v1/responses", {
-        method: "POST",
-        headers: {
-          "authorization": "Bearer " + env.OPENAI_API_KEY,
-          "content-type": "application/json",
-        },
-        body: JSON.stringify({
-          model: env.OPENAI_MODEL,
-          instructions,
-          input: messages.map((message) => ({
-            role: message.role,
-            content: message.content,
-          })),
-          max_output_tokens: 220,
-          store: false,
-        }),
-        signal: AbortSignal.timeout(25_000),
-      });
-
-      if (!upstream.ok) {
-        // Do not forward provider error bodies, which may contain sensitive details.
-        return json({ error: "AI provider request failed" }, 502);
-      }
-
-      const payload = await upstream.json();
-      const reply = extractOutputText(payload);
-      if (!reply) return json({ error: "Empty AI response" }, 502);
-
-      return json({ reply: reply.slice(0, 3_000) });
-    } catch {
-      return json({ error: "AI service temporarily unavailable" }, 502);
-    }
+    return json({
+      error: "Free-only mode: no AI provider is enabled. No paid AI request was sent.",
+    }, 503);
   },
 };
