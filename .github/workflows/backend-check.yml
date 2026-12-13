@@ -1,0 +1,31 @@
+name: Check AI Call backend
+
+on:
+  push:
+    branches: [ "main" ]
+    paths:
+      - "backend/worker/**"
+      - ".github/workflows/backend-check.yml"
+  pull_request:
+    paths:
+      - "backend/worker/**"
+      - ".github/workflows/backend-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Check Worker TypeScript
+        run: npx --yes --package typescript tsc --noEmit --strict --target ES2022 --lib ES2022,DOM backend/worker/src/index.ts
