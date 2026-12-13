@@ -3,6 +3,14 @@ name: Build AI Call APK
 on:
   push:
     branches: [ "main" ]
+    paths:
+      - "app/**"
+      - "gradle/**"
+      - "*.gradle"
+      - "*.gradle.kts"
+      - "gradle.properties"
+      - "gradle/libs.versions.toml"
+      - ".github/workflows/android.yml"
   workflow_dispatch:
 
 permissions:
