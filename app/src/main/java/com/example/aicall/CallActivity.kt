@@ -80,8 +80,8 @@ class CallActivity : ComponentActivity(), TextToSpeech.OnInitListener {
             }
         }
         setContent {
-            MaterialTheme {
-                Surface(modifier = Modifier.fillMaxSize()) {
+            AiCallTheme {
+                Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     VoiceCallScreen(
                         voice = intent.getStringExtra(IncomingCallReceiver.EXTRA_VOICE) ?: "زنانه",
                         onListen = { textCallback, statusCallback ->
