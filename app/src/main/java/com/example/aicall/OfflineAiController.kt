@@ -58,10 +58,10 @@ class OfflineAiController(context: Context) {
     val state: StateFlow<OfflineAiState> = _state.asStateFlow()
 
     fun start() {
-        if (model.exists() && verifyFile(model)) {
-            loadModel()
-        } else {
-            _state.value = OfflineAiState(
+        scope.launch {
+            val valid = withContext(Dispatchers.IO) { model.exists() && verifyFile(model) }
+            if (valid) loadModel()
+            else _state.value = OfflineAiState(
                 status = "برای دریافت مدل آفلاین، دکمه دانلود را بزن."
             )
         }
