@@ -22,6 +22,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.runtime.collectAsState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,6 +39,7 @@ import androidx.core.content.ContextCompat
 import java.util.Locale
 
 class CallActivity : ComponentActivity(), TextToSpeech.OnInitListener {
+    private lateinit var offlineAiController: OfflineAiController
     private var tts: TextToSpeech? = null
     private var speechRecognizer: SpeechRecognizer? = null
     private var speechReady = false
@@ -49,6 +55,8 @@ class CallActivity : ComponentActivity(), TextToSpeech.OnInitListener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        offlineAiController = OfflineAiController(this)
+        offlineAiController.start()
         tts = TextToSpeech(this, this)
         if (SpeechRecognizer.isRecognitionAvailable(this)) {
             speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this).apply {
@@ -83,6 +91,7 @@ class CallActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                             else microphonePermission.launch(Manifest.permission.RECORD_AUDIO)
                         },
                         onSpeak = { text -> speak(text) },
+                        aiController = offlineAiController,
                         onEnd = { finish() }
                     )
                 }
@@ -124,6 +133,7 @@ class CallActivity : ComponentActivity(), TextToSpeech.OnInitListener {
 
     override fun onDestroy() {
         speechRecognizer?.destroy()
+        offlineAiController.close()
         tts?.stop()
         tts?.shutdown()
         super.onDestroy()
@@ -135,13 +145,16 @@ private fun VoiceCallScreen(
     voice: String,
     onListen: ((String) -> Unit, (String) -> Unit) -> Unit,
     onSpeak: (String) -> Unit,
+    aiController: OfflineAiController,
     onEnd: () -> Unit
 ) {
+    val aiState by aiController.state.collectAsState()
     var recognizedText by remember { mutableStateOf("هنوز چیزی گفته نشده است.") }
+    var draft by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("برای شروع، دکمه میکروفون را بزن.") }
 
     Column(
-        modifier = Modifier.fillMaxSize().padding(28.dp),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(28.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -159,7 +172,7 @@ private fun VoiceCallScreen(
         Button(
             onClick = {
                 onListen(
-                    { text -> recognizedText = text },
+                    { text -> recognizedText = text; draft = text },
                     { message -> status = message }
                 )
             },
@@ -168,15 +181,50 @@ private fun VoiceCallScreen(
         Spacer(Modifier.height(8.dp))
         OutlinedButton(
             onClick = {
-                onSpeak("صدای فارسی دستگاه برای آزمایش پخش گفتار فعال شد. اتصال پاسخ‌گوی هوشمند در مرحله بعد انجام می‌شود.")
+                onSpeak("صدای فارسی دستگاه برای آزمایش پخش گفتار فعال شد.")
             },
             modifier = Modifier.fillMaxWidth()
         ) { Text("آزمایش پخش صدا") }
-        Spacer(Modifier.height(20.dp))
-        Text(
-            "این مرحله فقط ورودی گفتار و پخش صدای دستگاه را فراهم می‌کند؛ پاسخ هوشمند آنلاین هنوز متصل نشده است.",
-            style = MaterialTheme.typography.bodySmall
+
+        Spacer(Modifier.height(24.dp))
+        Text("هوش مصنوعی آفلاین", style = MaterialTheme.typography.titleLarge)
+        Spacer(Modifier.height(6.dp))
+        Text(aiState.status, style = MaterialTheme.typography.bodySmall)
+        if (aiState.downloading) {
+            Spacer(Modifier.height(8.dp))
+            LinearProgressIndicator(
+                progress = aiState.progress / 100f,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Text("${aiState.progress}٪")
+        }
+        if (!aiState.ready && !aiState.downloading) {
+            Button(
+                onClick = { aiController.downloadAndLoad() },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("دانلود مدل آفلاین (حدود ۶۱۴ مگابایت)") }
+        }
+        aiState.error?.let { Text("خطا: $it", color = MaterialTheme.colorScheme.error) }
+        TextField(
+            value = draft,
+            onValueChange = { draft = it },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("پیامت را بنویس یا با میکروفون بگو") },
+            enabled = aiState.ready && !aiState.busy
         )
+        Button(
+            onClick = { aiController.sendMessage(draft); draft = "" },
+            enabled = aiState.ready && !aiState.busy && draft.isNotBlank(),
+            modifier = Modifier.fillMaxWidth()
+        ) { Text(if (aiState.busy) "در حال پاسخ‌گویی..." else "ارسال پیام به هوش مصنوعی") }
+        if (aiState.reply.isNotBlank()) {
+            Text("پاسخ هوش مصنوعی:", style = MaterialTheme.typography.titleMedium)
+            Text(aiState.reply, style = MaterialTheme.typography.bodyLarge)
+            OutlinedButton(
+                onClick = { onSpeak(aiState.reply) },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("پخش پاسخ با صدای گوشی") }
+        }
         Spacer(Modifier.height(20.dp))
         OutlinedButton(onClick = onEnd) { Text("پایان تماس") }
     }
