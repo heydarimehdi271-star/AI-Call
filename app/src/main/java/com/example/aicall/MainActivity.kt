@@ -47,8 +47,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         ensureNotificationPermission()
         setContent {
-            MaterialTheme {
-                Surface(modifier = Modifier.fillMaxSize()) {
+            AiCallTheme {
+                Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     AiCallHome(
                         onSchedule = { hour, minute, voice ->
                             scheduleIncomingCall(hour, minute, voice)
