@@ -15,7 +15,7 @@ export default {
       if (!messages.length || messages.some(m => !["user", "assistant"].includes(m.role) || typeof m.content !== "string")) {
         return Response.json({ error: "Invalid messages" }, { status: 400, headers: cors });
       }
-      const input = messages.map(m => ({ role: m.role, content: [{ type: "input_text", text: m.content.slice(0, 4000) }] }));
+      const input = messages.map(m => ({ role: m.role, content: m.content.slice(0, 4000) }));
       const upstream = await fetch("https://api.openai.com/v1/responses", {
         method: "POST",
         headers: {
