@@ -137,11 +137,11 @@ private fun AiCallHome(
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedButton(
                 onClick = { voice = "زنانه" },
-                elevation = ButtonDefaults.outlinedButtonElevation(defaultElevation = 4.dp, pressedElevation = 1.dp)
+                elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp, pressedElevation = 1.dp)
             ) { Text("زنانه") }
             OutlinedButton(
                 onClick = { voice = "مردانه" },
-                elevation = ButtonDefaults.outlinedButtonElevation(defaultElevation = 4.dp, pressedElevation = 1.dp)
+                elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp, pressedElevation = 1.dp)
             ) { Text("مردانه") }
         }
         Spacer(Modifier.height(20.dp))
@@ -156,7 +156,7 @@ private fun AiCallHome(
         OutlinedButton(
             onClick = onTestCall,
             modifier = Modifier.fillMaxWidth(),
-            elevation = ButtonDefaults.outlinedButtonElevation(defaultElevation = 5.dp, pressedElevation = 1.dp)
+            elevation = ButtonDefaults.buttonElevation(defaultElevation = 5.dp, pressedElevation = 1.dp)
         ) {
             Text("نمایش تماس آزمایشی")
         }
