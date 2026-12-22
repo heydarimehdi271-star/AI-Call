@@ -11,6 +11,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,7 +20,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -114,31 +118,46 @@ private fun AiCallHome(
     var status by remember { mutableStateOf("هنوز تماسی زمان‌بندی نشده است") }
 
     Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 24.dp)
+            .animateContentSize(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text("تلفن مجازی", style = MaterialTheme.typography.headlineLarge)
-        Spacer(Modifier.height(8.dp))
-        Text("تماس ورودی زمان‌بندی‌شده")
+        Text("☎ تلفن مجازی", style = MaterialTheme.typography.headlineLarge)
+        Spacer(Modifier.height(6.dp))
+        Text("تماس ورودی زمان‌بندی‌شده", style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.height(18.dp))
-        Text("زمان تماس را انتخاب کن")
+        Text("زمان تماس را انتخاب کن", style = MaterialTheme.typography.titleSmall)
         TimePicker(state = timeState)
         Spacer(Modifier.height(8.dp))
-        Text("صدای انتخابی: $voice")
+        Text("صدای انتخابی: $voice", style = MaterialTheme.typography.titleMedium)
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedButton(onClick = { voice = "زنانه" }) { Text("زنانه") }
-            OutlinedButton(onClick = { voice = "مردانه" }) { Text("مردانه") }
+            OutlinedButton(
+                onClick = { voice = "زنانه" },
+                elevation = ButtonDefaults.outlinedButtonElevation(defaultElevation = 4.dp, pressedElevation = 1.dp)
+            ) { Text("زنانه") }
+            OutlinedButton(
+                onClick = { voice = "مردانه" },
+                elevation = ButtonDefaults.outlinedButtonElevation(defaultElevation = 4.dp, pressedElevation = 1.dp)
+            ) { Text("مردانه") }
         }
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(20.dp))
         Button(
             onClick = { status = onSchedule(timeState.hour, timeState.minute, voice) },
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            elevation = ButtonDefaults.buttonElevation(defaultElevation = 8.dp, pressedElevation = 2.dp)
         ) {
             Text("ثبت زمان تماس")
         }
         Spacer(Modifier.height(10.dp))
-        OutlinedButton(onClick = onTestCall, modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(
+            onClick = onTestCall,
+            modifier = Modifier.fillMaxWidth(),
+            elevation = ButtonDefaults.outlinedButtonElevation(defaultElevation = 5.dp, pressedElevation = 1.dp)
+        ) {
             Text("نمایش تماس آزمایشی")
         }
         Spacer(Modifier.height(14.dp))
