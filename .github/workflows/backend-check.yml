@@ -27,5 +27,8 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Check Worker TypeScript
+      - name: Check legacy backend TypeScript
         run: npx --yes --package typescript tsc --noEmit --strict --target ES2022 --lib ES2022,DOM backend/worker/src/index.ts
+
+      - name: Syntax-check active OpenAI proxy Worker
+        run: node --check worker/openai-proxy/src/index.js
