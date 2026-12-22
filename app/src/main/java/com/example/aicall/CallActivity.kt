@@ -41,7 +41,7 @@ import androidx.core.content.ContextCompat
 import java.util.Locale
 
 class CallActivity : ComponentActivity(), TextToSpeech.OnInitListener {
-    private lateinit var offlineAiController: OfflineAiController
+    private lateinit var offlineAiController: OnlineAiController
     private var tts: TextToSpeech? = null
     private var speechRecognizer: SpeechRecognizer? = null
     private var speechReady = false
@@ -57,7 +57,7 @@ class CallActivity : ComponentActivity(), TextToSpeech.OnInitListener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        offlineAiController = OfflineAiController(this)
+        offlineAiController = OnlineAiController(this)
         offlineAiController.start()
         tts = TextToSpeech(this, this)
         if (SpeechRecognizer.isRecognitionAvailable(this)) {
@@ -147,7 +147,7 @@ private fun VoiceCallScreen(
     voice: String,
     onListen: ((String) -> Unit, (String) -> Unit) -> Unit,
     onSpeak: (String) -> Unit,
-    aiController: OfflineAiController,
+    aiController: OnlineAiController,
     onEnd: () -> Unit
 ) {
     val aiState by aiController.state.collectAsState()
@@ -216,7 +216,7 @@ private fun VoiceCallScreen(
         ) { Text("آزمایش پخش صدا") }
 
         Spacer(Modifier.height(24.dp))
-        Text("هوش مصنوعی آفلاین", style = MaterialTheme.typography.titleLarge)
+        Text("هوش مصنوعی آنلاین", style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(6.dp))
         Text(aiState.status, style = MaterialTheme.typography.bodySmall)
         if (aiState.downloading) {
@@ -232,7 +232,7 @@ private fun VoiceCallScreen(
         }
         if (!aiState.ready && !aiState.downloading && !aiState.loading) {
             Text(
-                "دانلود مدل آفلاین فعلاً غیرفعال است. اتصال هوش مصنوعی آنلاین در مرحله بعدی اضافه می‌شود.",
+                "اتصال آنلاین پس از انتشار واسط امن و تنظیم نشانی آن فعال می‌شود. کلید API داخل برنامه قرار نمی‌گیرد.",
                 style = MaterialTheme.typography.bodySmall
             )
         }
