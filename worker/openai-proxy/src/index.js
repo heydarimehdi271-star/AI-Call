@@ -6,16 +6,35 @@ export default {
       "Access-Control-Allow-Headers": "Content-Type",
       "Content-Type": "application/json"
     };
+    const url = new URL(request.url);
+    if (url.pathname !== "/chat") {
+      return Response.json({ error: "Not found" }, { status: 404, headers: cors });
+    }
     if (request.method === "OPTIONS") return new Response(null, { headers: cors });
     if (request.method !== "POST") return Response.json({ error: "Method not allowed" }, { status: 405, headers: cors });
+
+    // Fail closed: do not expose a billable public endpoint without a rate-limit binding.
+    if (!env.RATE_LIMITER || typeof env.RATE_LIMITER.limit !== "function") {
+      return Response.json({ error: "Rate limiting is not configured" }, { status: 503, headers: cors });
+    }
+    const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+    try {
+      const { success } = await env.RATE_LIMITER.limit({ key: ip });
+      if (!success) return Response.json({ error: "Too many requests" }, { status: 429, headers: cors });
+    } catch (_) {
+      return Response.json({ error: "Rate limiter unavailable" }, { status: 503, headers: cors });
+    }
+
     if (!env.OPENAI_API_KEY) return Response.json({ error: "Server is not configured" }, { status: 503, headers: cors });
     try {
-      const body = await request.json();
+      const raw = await request.text();
+      if (raw.length > 24000) return Response.json({ error: "Request too large" }, { status: 413, headers: cors });
+      const body = JSON.parse(raw);
       const messages = Array.isArray(body.messages) ? body.messages.slice(-16) : [];
-      if (!messages.length || messages.some(m => !["user", "assistant"].includes(m.role) || typeof m.content !== "string")) {
+      if (!messages.length || messages.some(m => !m || !["user", "assistant"].includes(m.role) || typeof m.content !== "string" || !m.content.trim())) {
         return Response.json({ error: "Invalid messages" }, { status: 400, headers: cors });
       }
-      const input = messages.map(m => ({ role: m.role, content: m.content.slice(0, 4000) }));
+      const input = messages.map(m => ({ role: m.role, content: m.content.slice(0, 2000) }));
       const upstream = await fetch("https://api.openai.com/v1/responses", {
         method: "POST",
         headers: {
