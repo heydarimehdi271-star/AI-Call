@@ -57,7 +57,7 @@ class CallActivity : ComponentActivity(), TextToSpeech.OnInitListener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        offlineAiController = OnlineAiController(this)
+        offlineAiController = OnlineAiController()
         offlineAiController.start()
         tts = TextToSpeech(this, this)
         if (SpeechRecognizer.isRecognitionAvailable(this)) {
