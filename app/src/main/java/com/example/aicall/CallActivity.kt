@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -203,7 +204,8 @@ private fun VoiceCallScreen(
                     { message -> status = message }
                 )
             },
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            elevation = ButtonDefaults.buttonElevation(defaultElevation = 8.dp, pressedElevation = 2.dp)
         ) { Text("🎙️ شروع صحبت") }
         Spacer(Modifier.height(8.dp))
         OutlinedButton(
@@ -229,10 +231,10 @@ private fun VoiceCallScreen(
             Text("لطفاً صبر کن؛ مدل در حال آماده‌سازی است.")
         }
         if (!aiState.ready && !aiState.downloading && !aiState.loading) {
-            Button(
-                onClick = { aiController.downloadAndLoad() },
-                modifier = Modifier.fillMaxWidth()
-            ) { Text("دانلود مدل آفلاین (حدود ۶۱۴ مگابایت)") }
+            Text(
+                "دانلود مدل آفلاین فعلاً غیرفعال است. اتصال هوش مصنوعی آنلاین در مرحله بعدی اضافه می‌شود.",
+                style = MaterialTheme.typography.bodySmall
+            )
         }
         aiState.error?.let { Text("خطا: $it", color = MaterialTheme.colorScheme.error) }
         TextField(
@@ -245,7 +247,8 @@ private fun VoiceCallScreen(
         Button(
             onClick = { aiController.sendMessage(draft); draft = "" },
             enabled = aiState.ready && !aiState.busy && draft.isNotBlank(),
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            elevation = ButtonDefaults.buttonElevation(defaultElevation = 8.dp, pressedElevation = 2.dp)
         ) { Text(if (aiState.busy) "در حال پاسخ‌گویی..." else "ارسال پیام به هوش مصنوعی") }
         if (aiState.reply.isNotBlank()) {
             Text("پاسخ هوش مصنوعی:", style = MaterialTheme.typography.titleMedium)
